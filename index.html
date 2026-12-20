@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ReagenLab Mobile — Transaksi Barang</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { -webkit-tap-highlight-color: transparent; }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 16px); }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans">
+
+  <!-- HALAMAN LOGIN -->
+  <div id="loginView" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-2xl shadow-lg p-6">
+      <div class="text-center mb-6">
+        <div class="w-14 h-14 mx-auto bg-blue-600 text-white rounded-2xl flex items-center justify-center text-2xl font-bold shadow">
+          RL
+        </div>
+        <h1 class="text-xl font-bold mt-3 text-slate-800">ReagenLab Mobile</h1>
+        <p class="text-xs text-slate-500 mt-1">Transaksi Penerimaan & Pengeluaran Barang</p>
+      </div>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Username</label>
+          <input id="loginUser" type="text" required placeholder="Masukkan username"
+            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+          <input id="loginPass" type="password" required placeholder="Masukkan password"
+            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm" />
+        </div>
+        <p id="loginError" class="text-xs text-red-600 hidden">Username atau password salah.</p>
+        <button type="submit"
+          class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-sm shadow">
+          Masuk
+        </button>
+      </form>
+
+      <div class="mt-5 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+        <p class="font-semibold mb-1">Akun Demo:</p>
+        <p>Admin: <code class="bg-slate-200 px-1 rounded">admin</code> / <code class="bg-slate-200 px-1 rounded">1234</code></p>
+        <p>Petugas: <code class="bg-slate-200 px-1 rounded">petugas</code> / <code class="bg-slate-200 px-1 rounded">1234</code></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- APLIKASI UTAMA -->
+  <div id="appView" class="hidden min-h-screen flex flex-col max-w-md mx-auto bg-slate-50 shadow-xl">
+    <!-- Header -->
+    <header class="bg-blue-600 text-white px-4 py-3.5 flex items-center justify-between sticky top-0 z-20 shadow">
+      <div>
+        <h2 class="font-bold text-base leading-tight">ReagenLab Mobile</h2>
+        <p id="userBadge" class="text-[11px] text-blue-100">User</p>
+      </div>
+      <button onclick="logout()" class="text-xs bg-blue-700 hover:bg-blue-800 px-3 py-1.5 rounded-lg font-medium">
+        Keluar
+      </button>
+    </header>
+
+    <!-- Konten Tab -->
+    <main class="flex-1 p-4 pb-24 space-y-4 overflow-y-auto">
+
+      <!-- TAB: BERANDA / RINGKASAN -->
+      <section id="tabHome" class="space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+            <p class="text-xs text-slate-500">Total Item</p>
+            <p id="statItems" class="text-2xl font-bold text-slate-800 mt-1">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+            <p class="text-xs text-slate-500">Total Stok</p>
+            <p id="statStock" class="text-2xl font-bold text-blue-600 mt-1">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+            <p class="text-xs text-slate-500">Masuk Hari Ini</p>
+            <p id="statInToday" class="text-xl font-bold text-emerald-600 mt-1">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+            <p class="text-xs text-slate-500">Keluar Hari Ini</p>
+            <p id="statOutToday" class="text-xl font-bold text-rose-600 mt-1">0</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="switchTab('in')" class="bg-emerald-600 text-white rounded-2xl py-4 font-semibold text-sm shadow active:scale-[0.98]">
+            + Penerimaan
+          </button>
+          <button onclick="switchTab('out')" class="bg-rose-600 text-white rounded-2xl py-4 font-semibold text-sm shadow active:scale-[0.98]">
+            − Pengeluaran
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+          <h3 class="font-bold text-sm mb-3">Riwayat Terbaru</h3>
+          <div id="recentLogs" class="space-y-2 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- TAB: PENERIMAAN -->
+      <section id="tabIn" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+          <h3 class="font-bold text-base text-emerald-700 mb-3">Form Penerimaan Barang</h3>
+          <form id="formIn" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Barang / Reagen</label>
+              <input id="inName" type="text" list="itemList" required placeholder="Contoh: Reagen HbA1c"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Jumlah</label>
+                <input id="inQty" type="number" min="1" required placeholder="0"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Satuan</label>
+                <input id="inUnit" type="text" value="Box" placeholder="Box / Kit / Pcs"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">No. Batch / Lot</label>
+                <input id="inBatch" type="text" placeholder="Opsional"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Tgl Kedaluwarsa</label>
+                <input id="inExp" type="date"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Sumber / Keterangan</label>
+              <input id="inNote" type="text" placeholder="Contoh: Pengadaan / Hibah"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            </div>
+            <button type="submit"
+              class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow">
+              Simpan Penerimaan
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB: PENGELUARAN / PAKAI -->
+      <section id="tabOut" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+          <h3 class="font-bold text-base text-rose-700 mb-3">Form Pengeluaran / Pakai</h3>
+          <form id="formOut" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Barang</label>
+              <select id="outName" required
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                <option value="">-- Pilih Barang --</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Jumlah Pakai / Keluar</label>
+              <input id="outQty" type="number" min="1" required placeholder="0"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-rose-500 focus:outline-none" />
+              <p id="outStockHint" class="text-[11px] text-slate-500 mt-1"></p>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tujuan / Unit Pemakai</label>
+              <input id="outNote" type="text" required placeholder="Contoh: Ruang Lab Hematologi / Amprahan"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-rose-500 focus:outline-none" />
+            </div>
+            <button type="submit"
+              class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm shadow">
+              Simpan Pengeluaran
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB: STOK & RIWAYAT -->
+      <section id="tabStock" class="hidden space-y-4">
+        <input id="searchStock" type="text" placeholder="Cari barang atau riwayat..."
+          class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+          <h3 class="font-bold text-sm mb-3">Stok Barang Saat Ini</h3>
+          <div id="stockList" class="space-y-2 text-xs"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-sm">Semua Riwayat Transaksi</h3>
+            <button onclick="exportCSV()" class="text-[11px] font-semibold text-blue-600 hover:underline">Export CSV</button>
+          </div>
+          <div id="allLogs" class="space-y-2 text-xs"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Navigasi Bawah -->
+    <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-slate-200 grid grid-cols-4 text-[11px] font-medium safe-bottom z-20">
+      <button onclick="switchTab('home')" data-tab="home" class="nav-btn py-2.5 text-blue-600 flex flex-col items-center gap-0.5">
+        <span class="text-base">🏠</span><span>Beranda</span>
+      </button>
+      <button onclick="switchTab('in')" data-tab="in" class="nav-btn py-2.5 text-slate-500 flex flex-col items-center gap-0.5">
+        <span class="text-base">📥</span><span>Masuk</span>
+      </button>
+      <button onclick="switchTab('out')" data-tab="out" class="nav-btn py-2.5 text-slate-500 flex flex-col items-center gap-0.5">
+        <span class="text-base">📤</span><span>Keluar</span>
+      </button>
+      <button onclick="switchTab('stock')" data-tab="stock" class="nav-btn py-2.5 text-slate-500 flex flex-col items-center gap-0.5">
+        <span class="text-base">📦</span><span>Stok</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Toast Notifikasi -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs px-4 py-2.5 rounded-full shadow-lg hidden z-50"></div>
+
+  <datalist id="itemList"></datalist>
+
+  <script>
+    const USERS = [
+      { user: 'admin', pass: '1234', role: 'Admin' },
+      { user: 'petugas', pass: '1234', role: 'Petugas' }
+    ];
+
+    const STORAGE_KEY_ITEMS = 'rl_mobile_items_v1';
+    const STORAGE_KEY_LOGS = 'rl_mobile_logs_v1';
+    const STORAGE_KEY_SESSION = 'rl_mobile_session_v1';
+
+    let items = JSON.parse(localStorage.getItem(STORAGE_KEY_ITEMS)) || [
+      { name: 'Reagen HbA1c', qty: 12, unit: 'Box', batch: 'B2601', exp: '2027-03-15' },
+      { name: 'Cartridge GeneXpert Ultra', qty: 25, unit: 'Kit', batch: 'GX902', exp: '2027-06-30' }
+    ];
+    let logs = JSON.parse(localStorage.getItem(STORAGE_KEY_LOGS)) || [];
+    let currentUser = JSON.parse(localStorage.getItem(STORAGE_KEY_SESSION)) || null;
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY_ITEMS, JSON.stringify(items));
+      localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(logs));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    function renderApp() {
+      if (!currentUser) {
+        document.getElementById('loginView').classList.remove('hidden');
+        document.getElementById('appView').classList.add('hidden');
+        return;
+      }
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      document.getElementById('userBadge').textContent = `${currentUser.user} (${currentUser.role})`;
+      updateUI();
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const u = document.getElementById('loginUser').value.trim();
+      const p = document.getElementById('loginPass').value;
+      const found = USERS.find(x => x.user === u && x.pass === p);
+      if (!found) {
+        document.getElementById('loginError').classList.remove('hidden');
+        return;
+      }
+      document.getElementById('loginError').classList.add('hidden');
+      currentUser = { user: found.user, role: found.role };
+      localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(currentUser));
+      renderApp();
+    });
+
+    function logout() {
+      localStorage.removeItem(STORAGE_KEY_SESSION);
+      currentUser = null;
+      renderApp();
+    }
+
+    function switchTab(tab) {
+      const map = { home: 'tabHome', in: 'tabIn', out: 'tabOut', stock: 'tabStock' };
+      Object.values(map).forEach(id => document.getElementById(id).classList.add('hidden'));
+      document.getElementById(map[tab]).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('text-blue-600', active);
+        btn.classList.toggle('text-slate-500', !active);
+      });
+      updateUI();
+    }
+
+    function todayISO() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function updateUI() {
+      const q = (document.getElementById('searchStock').value || '').toLowerCase();
+      const totalStock = items.reduce((s, i) => s + Number(i.qty), 0);
+      const today = todayISO();
+      const inToday = logs.filter(l => l.type === 'MASUK' && l.date.startsWith(today)).reduce((s, l) => s + Number(l.qty), 0);
+      const outToday = logs.filter(l => l.type === 'KELUAR' && l.date.startsWith(today)).reduce((s, l) => s + Number(l.qty), 0);
+
+      document.getElementById('statItems').textContent = items.length;
+      document.getElementById('statStock').textContent = totalStock;
+      document.getElementById('statInToday').textContent = inToday;
+      document.getElementById('statOutToday').textContent = outToday;
+
+      // Datalist & Select
+      document.getElementById('itemList').innerHTML = items.map(i => `<option value="${i.name}"></option>`).join('');
+      const sel = document.getElementById('outName');
+      const prevVal = sel.value;
+      sel.innerHTML = `<option value="">-- Pilih Barang --</option>` +
+        items.map(i => `<option value="${i.name}">${i.name} (Stok: ${i.qty} ${i.unit})</option>`).join('');
+      if (prevVal) sel.value = prevVal;
+
+      // Recent logs
+      const recentHTML = logs.slice(0, 5).map(renderLogCard).join('') || `<p class="text-slate-400">Belum ada transaksi.</p>`;
+      document.getElementById('recentLogs').innerHTML = recentHTML;
+
+      // Stock list
+      const filteredItems = items.filter(i => i.name.toLowerCase().includes(q) || (i.batch || '').toLowerCase().includes(q));
+      document.getElementById('stockList').innerHTML = filteredItems.map(i => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+          <div>
+            <p class="font-semibold text-slate-800">${i.name}</p>
+            <p class="text-[11px] text-slate-500">Batch: ${i.batch || '-'} • ED: ${i.exp || '-'}</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg font-bold ${i.qty <= 5 ? 'bg-rose-100 text-rose-700' : 'bg-blue-100 text-blue-700'}">
+            ${i.qty} ${i.unit}
+          </span>
+        </div>
+      `).join('') || `<p class="text-slate-400">Barang tidak ditemukan.</p>`;
+
+      // All logs
+      const filteredLogs = logs.filter(l => l.name.toLowerCase().includes(q) || (l.note || '').toLowerCase().includes(q));
+      document.getElementById('allLogs').innerHTML = filteredLogs.map(renderLogCard).join('') || `<p class="text-slate-400">Belum ada riwayat.</p>`;
+    }
+
+    function renderLogCard(l) {
+      const isIn = l.type === 'MASUK';
+      return `
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+          <div>
+            <p class="font-semibold text-slate-800">${l.name}</p>
+            <p class="text-[11px] text-slate-500">${l.note || '-'} • ${l.user} • ${l.date.replace('T', ' ').slice(0, 16)}</p>
+          </div>
+          <span class="font-bold px-2 py-1 rounded-lg ${isIn ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+            ${isIn ? '+' : '-'}${l.qty}
+          </span>
+        </div>
+      `;
+    }
+
+    document.getElementById('outName').addEventListener('change', (e) => {
+      const item = items.find(i => i.name === e.target.value);
+      document.getElementById('outStockHint').textContent = item ? `Stok tersedia: ${item.qty} ${item.unit}` : '';
+    });
+
+    document.getElementById('formIn').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('inName').value.trim();
+      const qty = parseInt(document.getElementById('inQty').value, 10);
+      const unit = document.getElementById('inUnit').value.trim() || 'Pcs';
+      const batch = document.getElementById('inBatch').value.trim();
+      const exp = document.getElementById('inExp').value;
+      const note = document.getElementById('inNote').value.trim() || 'Penerimaan';
+
+      const existing = items.find(i => i.name.toLowerCase() === name.toLowerCase());
+      if (existing) {
+        existing.qty += qty;
+        if (batch) existing.batch = batch;
+        if (exp) existing.exp = exp;
+      } else {
+        items.push({ name, qty, unit, batch, exp });
+      }
+
+      logs.unshift({
+        type: 'MASUK',
+        name: existing ? existing.name : name,
+        qty,
+        note,
+        user: currentUser.user,
+        date: new Date().toISOString()
+      });
+
+      saveData();
+      e.target.reset();
+      showToast('Penerimaan berhasil disimpan!');
+      switchTab('home');
+    });
+
+    document.getElementById('formOut').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('outName').value;
+      const qty = parseInt(document.getElementById('outQty').value, 10);
+      const note = document.getElementById('outNote').value.trim();
+
+      const item = items.find(i => i.name === name);
+      if (!item) return;
+      if (qty > item.qty) {
+        showToast('Stok tidak mencukupi!');
+        return;
+      }
+
+      item.qty -= qty;
+      logs.unshift({
+        type: 'KELUAR',
+        name: item.name,
+        qty,
+        note,
+        user: currentUser.user,
+        date: new Date().toISOString()
+      });
+
+      saveData();
+      e.target.reset();
+      document.getElementById('outStockHint').textContent = '';
+      showToast('Pengeluaran berhasil disimpan!');
+      switchTab('home');
+    });
+
+    document.getElementById('searchStock').addEventListener('input', updateUI);
+
+    function exportCSV() {
+      const header = 'Tanggal,Jenis,Nama Barang,Jumlah,Keterangan,Petugas\n';
+      const rows = logs.map(l => `"${l.date}","${l.type}","${l.name}",${l.qty},"${l.note}","${l.user}"`).join('\n');
+      const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `transaksi_reagen_${todayISO()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    renderApp();
+  </script>
+</body>
+</html>
